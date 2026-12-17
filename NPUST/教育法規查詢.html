@@ -37,11 +37,156 @@ select{appearance:none;padding-right:2rem;background-image:url("data:image/svg+x
 .status{font-size:.88rem;color:var(--muted);margin:.4rem 0 0}
 @media(max-width:760px){.query{grid-template-columns:1fr 1fr}.queue-entry,.queue-actions,.queue-head{padding:.8rem 1rem}.queue-actions button{flex:1}.query button{padding-inline:.6rem}.article h3{white-space:normal}}
 @media print{.queue,.status{display:none!important}.law-group+.law-group{border-top:1px solid #aaa}.article{break-inside:auto}.intro{break-after:avoid}}
+
+:root{--foreground:var(--ink);--background:#fff;--border:var(--line);--muted-foreground:var(--muted);--accent:#d7e8e8;--viz-series-1:var(--teal)}
+.tabs{display:flex;gap:.35rem;margin:0 0 1rem;border-bottom:1px solid var(--line)}
+.tabs button{background:transparent;color:var(--muted);border:0;border-radius:0;min-height:48px;width:auto;padding:.65rem 1.05rem;font-size:1rem;flex:0 1 auto}
+.tabs button[aria-selected=true]{border-bottom:3px solid var(--teal);color:var(--teal);font-weight:750;background:#e7f2f2}
+#panel-map{background:white;border:1px solid var(--line);border-radius:12px;padding:1.25rem}
+.map-toolbar{display:flex;align-items:center;justify-content:space-between;gap:.6rem;flex-wrap:wrap;margin-bottom:.8rem}
+.map-toolbar p{margin:0;color:var(--muted);font-size:.9rem}
+#ed-law-map h2{font-size:1.25rem;margin:0}
+#ed-law-map h3{font-size:1rem;margin:4px 0}
+#ed-law-map .text-small{font-size:.85rem}
+#ed-law-map button.node{color:var(--ink);width:100%;font:inherit;min-height:44px;text-align:left;white-space:normal;cursor:pointer;line-height:1.55}
+#ed-law-map .core button.node{text-align:center;font-weight:650}
+#ed-law-map button.node:hover{border-color:var(--teal);background:#e7f2f2;box-shadow:0 0 0 1px var(--teal)}
+#ed-law-map button.node:focus-visible{outline:3px solid #7bb8bb;outline-offset:2px}
+#ed-law-map .node.admin{border-color:#7a969b}
+#ed-law-map .node.rule{border-color:#7a969b}
+#ed-law-map .group-title{font-weight:700}
+#ed-law-map .cluster{min-width:0}
+#ed-law-map .link{grid-template-columns:12px minmax(0,1fr)}
+#panel-query{scroll-margin-top:.7rem}
+@media(max-width:510px){#panel-map{padding:.8rem}.tabs button{padding:.6rem .55rem;flex:1}.map-toolbar{align-items:flex-start}#ed-law-map .arrow{height:auto}}
+@media print{.tabs,.map-toolbar{display:none!important}#panel-map{padding:0;border:0}#ed-law-map .node{break-inside:avoid}#ed-law-map .group-title{break-after:avoid}}
+
 </style>
 </head>
 <body>
 <header><div class="wrap"><div class="course">教育行政與法規</div><h1>教育法規查詢</h1></div></header>
 <main class="wrap">
+<nav class="tabs" aria-label="功能頁籤" role="tablist">
+<button id="tab-map" role="tab" type="button" aria-selected="true" aria-controls="panel-map">法規關係圖</button>
+<button id="tab-query" role="tab" type="button" aria-selected="false" aria-controls="panel-query" tabindex="-1">法規條文查詢</button>
+</nav>
+<section id="panel-map" role="tabpanel" aria-labelledby="tab-map">
+<div class="map-toolbar"><p>點選任一法規，即可查閱全文；不影響原有查詢清單。</p><button class="secondary" id="print-map" type="button">列印關係圖</button></div>
+<div id="ed-law-map">
+<style>
+#ed-law-map {color:var(--foreground);font-weight:400;display:grid;gap:12px}
+#ed-law-map .core {margin:auto;width:min(100%,440px);text-align:center;display:grid;gap:5px}
+#ed-law-map .node {padding:8px 10px;background:color-mix(in srgb,var(--viz-series-1) 10%,var(--background));border:1px solid var(--border);border-radius:6px;overflow-wrap:anywhere}
+#ed-law-map .core .node {background:color-mix(in srgb,var(--viz-series-1) 17%,var(--background));font-weight:500}
+#ed-law-map .node.rule {background:var(--background);border:1px solid var(--border)}
+#ed-law-map .node.admin {background:var(--background);border:1px dashed var(--border)}
+#ed-law-map .node.treaty {background:var(--background);border:1px dotted var(--foreground)}
+#ed-law-map .arrow {height:20px;position:relative;text-align:center;color:var(--muted-foreground);display:flex;justify-content:center;align-items:center;gap:6px}
+#ed-law-map .arrow:before {content:"↓";color:var(--foreground)}
+#ed-law-map .branch {border-top:1px dashed var(--muted-foreground);padding-top:8px}
+#ed-law-map .group-title {font-weight:500;padding:8px 10px;background:color-mix(in srgb,var(--accent) 70%,var(--background));text-align:center}
+#ed-law-map .section {display:grid;gap:8px;align-content:start}
+#ed-law-map .policy-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
+#ed-law-map .cluster {display:grid;gap:5px;align-content:start;min-width:0}
+#ed-law-map .cluster h3 {font-weight:500;border-bottom:1px solid var(--border);padding-bottom:5px}
+#ed-law-map .link {display:grid;grid-template-columns:12px 1fr;align-items:stretch;gap:5px}
+#ed-law-map .link .line {border-left:1px solid var(--foreground);border-bottom:1px solid var(--foreground);margin:0 0 15px 5px}
+#ed-law-map .link.related .line {border-left:1px dashed var(--muted-foreground);border-bottom:1px dashed var(--muted-foreground)}
+#ed-law-map .link .sub {display:grid;gap:3px}
+#ed-law-map .legend {display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+#ed-law-map .sample {display:inline-block;width:20px;height:11px;border:1px solid var(--border);vertical-align:middle;margin-right:4px}
+#ed-law-map .sample.law {background:color-mix(in srgb,var(--viz-series-1) 17%,var(--background))}
+#ed-law-map .sample.admin {border-style:dashed}
+#ed-law-map .sample.treaty {border-style:dotted;border-color:var(--foreground)}
+#ed-law-map .legend .solid {width:22px;display:inline-block;border-top:1px solid var(--foreground);vertical-align:middle;margin-right:4px}
+#ed-law-map .legend .dash {width:22px;display:inline-block;border-top:1px dashed var(--muted-foreground);vertical-align:middle;margin-right:4px}
+#ed-law-map .connection {border-left:2px dashed var(--muted-foreground);padding-left:10px;color:var(--foreground)}
+@media (max-width:510px){#ed-law-map .policy-grid{grid-template-columns:1fr}}
+</style>
+<h2>教育行政與法規：36 項法規關係圖</h2>
+<div class="legend text-small">
+<span><i class="sample law"></i>法律</span><span><i class="sample"></i>法規命令</span><span><i class="sample admin"></i>行政規則</span><span><i class="sample treaty"></i>國際公約</span>
+<span><i class="solid"></i>法律授權訂定</span><span><i class="dash"></i>另立法律、價值或實務連結</span>
+</div>
+<div class="core">
+<button class="node" type="button" data-law-id="6-0" aria-label="查閱中華民國憲法">中華民國憲法（第21條、基本國策教育相關條文）</button>
+<div class="arrow text-small">憲法為最高規範</div>
+<button class="node" type="button" data-law-id="0-0" aria-label="查閱教育基本法">教育基本法<br><span class="text-small">教育目的、機會均等、權利義務、教育多元與救濟</span></button>
+</div>
+<div class="branch">
+<div class="section">
+<div class="group-title">政策面｜教師要協助實現什麼教育？</div>
+<div class="policy-grid">
+<div class="cluster">
+<h3>基本教育與升學</h3>
+<button class="node" type="button" data-law-id="0-1" aria-label="查閱國民教育法">國民教育法</button>
+<div class="link related"><i class="line"></i><div class="sub"><span class="text-small">另以法律規定強迫入學</span><button class="node" type="button" data-law-id="0-2" aria-label="查閱強迫入學條例">強迫入學條例</button></div></div>
+<div class="link"><i class="line"></i><div class="sub"><span class="text-small">第40條第1項</span><button class="node rule" type="button" data-law-id="0-6" aria-label="查閱國民小學及國民中學學生學習評量辦法">國民小學及國民中學學生學習評量辦法</button></div></div>
+<div class="link"><i class="line"></i><div class="sub"><span class="text-small">第48條第1項</span><button class="node rule" type="button" data-law-id="3-0" aria-label="查閱國民教育階段家長參與教育事務辦法">國民教育階段家長參與教育事務辦法</button></div></div>
+<button class="node" type="button" data-law-id="0-3" aria-label="查閱高級中等教育法">高級中等教育法</button>
+<div class="link"><i class="line"></i><div class="sub"><span class="text-small">第40條</span><button class="node rule" type="button" data-law-id="0-4" aria-label="查閱高級中等學校多元入學招生辦法">高級中等學校多元入學招生辦法</button></div></div>
+<div class="link"><i class="line"></i><div class="sub"><span class="text-small">第56條第4項</span><button class="node rule" type="button" data-law-id="0-5" aria-label="查閱高級中等學校向學生收取費用辦法">高級中等學校向學生收取費用辦法</button></div></div>
+</div>
+<div class="cluster">
+<h3>教育平等與資源扶助｜教基法第4、5條</h3>
+<button class="node" type="button" data-law-id="1-0" aria-label="查閱偏遠地區學校教育發展條例">偏遠地區學校教育發展條例</button>
+<div class="link"><i class="line"></i><div class="sub"><span class="text-small">第4條第2項</span><button class="node rule" type="button" data-law-id="1-1" aria-label="查閱偏遠地區學校分級及認定標準">偏遠地區學校分級及認定標準</button></div></div>
+<button class="node" type="button" data-law-id="1-2" aria-label="查閱離島建設條例">離島建設條例</button>
+<button class="node treaty" type="button" data-law-id="1-4" aria-label="查閱身心障礙者權利公約">身心障礙者權利公約（第24條：教育）</button>
+<div class="link related"><i class="line"></i><div class="sub"><span class="text-small">融合教育與權利保障</span><button class="node" type="button" data-law-id="1-3" aria-label="查閱特殊教育法">特殊教育法</button></div></div>
+<button class="node admin" type="button" data-law-id="2-0" aria-label="查閱教育部國民及學前教育署補助辦理國民小學及國民中學學生學習扶助作業要點">教育部國民及學前教育署補助辦理國民小學及國民中學學生學習扶助作業要點</button>
+<div class="link related"><i class="line"></i><div class="sub"><span class="text-small">補助及執行細節</span><button class="node admin" type="button" data-law-id="2-1" aria-label="查閱教育部國民及學前教育署補助辦理國民小學及國民中學學生學習扶助作業注意事項">教育部國民及學前教育署補助辦理國民小學及國民中學學生學習扶助作業注意事項</button></div></div>
+<button class="node admin" type="button" data-law-id="2-2" aria-label="查閱教育部國民及學前教育署辦理高級中等學校學生學習扶助方案補助要點">教育部國民及學前教育署辦理高級中等學校學生學習扶助方案補助要點</button>
+<span class="text-small">國中小與高中學習扶助分別依各自規定辦理。</span>
+</div>
+<div class="cluster" style="grid-column:1/-1">
+<h3>家長選擇、多元教育｜教基法第8、13條</h3>
+<div class="policy-grid" style="grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr))">
+<button class="node" type="button" data-law-id="3-1" aria-label="查閱學校型態實驗教育實施條例">學校型態實驗教育實施條例</button>
+<button class="node" type="button" data-law-id="3-2" aria-label="查閱公立高級中等以下學校委託私人辦理實驗教育條例">公立高級中等以下學校委託私人辦理實驗教育條例</button>
+<button class="node" type="button" data-law-id="3-3" aria-label="查閱高級中等以下教育階段非學校型態實驗教育實施條例">高級中等以下教育階段非學校型態實驗教育實施條例</button>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="branch policy-grid">
+<div class="section">
+<div class="group-title">權益面｜保障教師身分與專業</div>
+<div class="cluster">
+<h3>教基法第8、15條</h3>
+<button class="node" type="button" data-law-id="6-1" aria-label="查閱師資培育法">師資培育法</button>
+<div class="link related"><i class="line"></i><div class="sub"><span class="text-small">資格檢定與取得教師證書</span><button class="node" type="button" data-law-id="4-0" aria-label="查閱教師法">教師法</button></div></div>
+<div class="link related"><i class="line"></i><div class="sub"><span class="text-small">教師法第36條另訂法律</span><button class="node" type="button" data-law-id="4-1" aria-label="查閱教師待遇條例">教師待遇條例</button></div></div>
+<div class="link"><i class="line"></i><div class="sub"><span class="text-small">教師法第9條第4項</span><button class="node rule" type="button" data-law-id="4-3" aria-label="查閱高級中等以下學校教師評審委員會設置辦法">高級中等以下學校教師評審委員會設置辦法</button></div></div>
+<div class="link"><i class="line"></i><div class="sub"><span class="text-small">教師法第47條第2項</span><button class="node rule" type="button" data-law-id="4-2" aria-label="查閱高級中等以下學校兼任代課及代理教師聘任辦法">高級中等以下學校兼任代課及代理教師聘任辦法</button></div></div>
+<div class="link"><i class="line"></i><div class="sub"><span class="text-small">教師法第29條 ＋ 教基法第8條第5項</span><button class="node rule" type="button" data-law-id="4-4" aria-label="查閱高級中等以下學校教師解聘不續聘停聘或資遣辦法">高級中等以下學校教師解聘不續聘停聘或資遣辦法</button></div></div>
+</div>
+</div>
+<div class="section">
+<div class="group-title">責任面｜保障學生與校園安全</div>
+<div class="cluster">
+<h3>教基法第8條第2項：學生權利</h3>
+<div class="link"><i class="line"></i><div class="sub"><span class="text-small">教基法第8條第5項</span><button class="node rule" type="button" data-law-id="5-4" aria-label="查閱校園霸凌防制準則">校園霸凌防制準則</button></div></div>
+<div class="link related"><i class="line"></i><div class="sub"><span class="text-small">教基法與教師法：輔導、管教及學生權利</span><button class="node admin" type="button" data-law-id="5-8" aria-label="查閱學校訂定教師輔導與管教學生辦法注意事項">學校訂定教師輔導與管教學生辦法注意事項</button></div></div>
+<button class="node admin" type="button" data-law-id="5-9" aria-label="查閱校園安全及災害事件通報作業要點">校園安全及災害事件通報作業要點</button>
+<div class="connection text-small">彙整校園事件通報作業；須同時遵循各事件適用的法律。</div>
+<h3>兒少保護與人身安全</h3>
+<button class="node" type="button" data-law-id="5-3" aria-label="查閱兒童及少年福利與權益保障法">兒童及少年福利與權益保障法</button>
+<button class="node" type="button" data-law-id="5-6" aria-label="查閱兒童及少年性剝削防制條例">兒童及少年性剝削防制條例</button>
+<button class="node" type="button" data-law-id="5-5" aria-label="查閱跟蹤騷擾防制法">跟蹤騷擾防制法</button>
+<h3>性別平等三法</h3>
+<button class="node" type="button" data-law-id="5-0" aria-label="查閱性別平等教育法">性別平等教育法</button>
+<button class="node" type="button" data-law-id="5-1" aria-label="查閱性別平等工作法">性別平等工作法</button>
+<button class="node" type="button" data-law-id="5-2" aria-label="查閱性騷擾防治法">性騷擾防治法</button>
+<div class="link related"><i class="line"></i><div class="sub"><span class="text-small">國內性別平等保障</span><button class="node" type="button" data-law-id="5-7" aria-label="查閱消除對婦女一切形式歧視公約施行法">消除對婦女一切形式歧視公約施行法</button></div></div>
+<div class="connection text-small">依事件性質適用不同法律；性平事件的調查、兒少法裁罰等結果可能涉及教師解聘程序（解聘辦法第2條等）。</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section id="panel-query" role="tabpanel" aria-labelledby="tab-query" hidden>
 <form class="query" id="form">
   <div class="category"><label for="category">法規類別</label><select id="category"></select></div>
   <div class="law-field"><label for="law">法規名稱</label><select id="law"></select></div>
@@ -59,6 +204,7 @@ select{appearance:none;padding-right:2rem;background-image:url("data:image/svg+x
 <section class="results" id="results" hidden>
   <div class="bar"><span id="summary"></span><button class="secondary" id="copy" type="button">複製顯示條文</button><button class="secondary" id="print" type="button">列印</button></div>
   <div id="content"></div>
+</section>
 </section>
 <div class="footer"><p>離線版｜36 項法規及公約、1,408 則條文或點次。法務部開放資料版本：2026/12/4；教育部行政規則查閱：2026/12/17。</p><p>資料來源：<a href="https://law.moj.gov.tw/" target="_blank" rel="noopener">全國法規資料庫</a>、<a href="https://edu.law.moe.gov.tw/" target="_blank" rel="noopener">教育部主管法規共用系統</a>。不含附表與附件；不會自動更新。正式引用請核對官方最新公布及施行版本。</p></div>
 </main>
@@ -112,10 +258,10 @@ function addQuery(){
   queue.set(law.id,next);error('');invalidate();renderQueue();$('status').textContent='已加入：'+law.name+'（'+next.ids.size+' 則）';
  }catch(e){error(e.message);n.focus();}
 }
-function show(){
- if(!queue.size)return;
+function show(entries=queue,preview=false){
+ if(!entries.size)return;
  const content=$('content');content.replaceChildren();displayed=[];
- for(const [id,item] of queue){
+ for(const [id,item] of entries){
   const law=lawById.get(id), point=law.type==='point', unit=point?'點':'條', group=el('section','law-group'), intro=el('div','intro'), heading=el('div');
   heading.append(el('h2','',law.name),el('p','meta',(law.type==='treaty'?'簽訂日期：':'法規異動日期：')+roc(law.date)+'｜'+(item.all?'全文':'選取 '+item.ids.size+' 則')));
   heading.append(el('p','source-note',law.type==='treaty'?'臺灣政府公開繁體中文公約全文（PDF擷取）':point?'教育部主管法規共用系統｜2026/12/17 查閱':'法務部中文法規開放資料｜2026/12/4 版本'));
@@ -131,13 +277,13 @@ function show(){
   }
   displayed.push(text.join('\n\n'));content.append(group);
  }
- $('summary').textContent='顯示 '+queue.size+' 部法規｜'+[...queue.values()].reduce((s,v)=>s+v.ids.size,0)+' 則條文或點次';
- $('results').hidden=false;$('status').textContent='查詢完成';
+ $('summary').textContent=(preview?'關係圖全文預覽｜':'顯示 ')+entries.size+' 部法規｜'+[...entries.values()].reduce((s,v)=>s+v.ids.size,0)+' 則條文或點次';
+ $('results').hidden=false;$('status').textContent=preview?'已由關係圖選取全文。可輸入指定條號並加入查詢清單。':'查詢完成';
 }
 c.append(option('','全部法規'));for(const cat of new Set(laws.map(x=>x.category)))c.append(option(cat,cat));fill();
 c.addEventListener('change',fill);l.addEventListener('change',changeLaw);
 $('form').addEventListener('submit',e=>{e.preventDefault();addQuery();});
-$('search').addEventListener('click',show);
+$('search').addEventListener('click',()=>show());
 $('clear').addEventListener('click',()=>{queue.clear();error('');invalidate();renderQueue();});
 $('print').addEventListener('click',()=>window.print());
 $('copy').addEventListener('click',async()=>{const text=displayed.join('\n\n──────────\n\n');let ok=false;
@@ -145,5 +291,33 @@ $('copy').addEventListener('click',async()=>{const text=displayed.join('\n\n─�
  $('status').textContent=ok?'已複製所有顯示條文':'複製失敗，請手動選取條文。';
 });
 renderQueue();
+
+function switchTab(name,focus=false){
+ for(const key of ['map','query']){
+  const active=key===name,button=$('tab-'+key);
+  button.setAttribute('aria-selected',String(active));button.tabIndex=active?0:-1;
+  $('panel-'+key).hidden=!active;
+ }
+ if(focus)$('tab-'+name).focus();
+}
+for(const key of ['map','query']){
+ $('tab-'+key).addEventListener('click',()=>switchTab(key));
+ $('tab-'+key).addEventListener('keydown',e=>{
+  if(['ArrowLeft','ArrowRight','Home','End'].includes(e.key)){
+   e.preventDefault();switchTab(e.key==='Home'?'map':e.key==='End'?'query':key==='map'?'query':'map',true);
+  }
+ });
+}
+function openFromMap(id){
+ const law=lawById.get(id);if(!law)return;
+ c.value=law.category;fill();l.value=id;changeLaw();
+ switchTab('query');
+ show(new Map([[id,parse(law,'0')]]),true);
+ n.focus({preventScroll:true});
+ $('panel-query').scrollIntoView({block:'start'});
+}
+document.querySelectorAll('#ed-law-map [data-law-id]').forEach(node=>node.addEventListener('click',()=>openFromMap(node.dataset.lawId)));
+$('print-map').addEventListener('click',()=>window.print());
+
 </script>
 </body></html>
